@@ -147,11 +147,55 @@ terraform destroy
 
 ## Lab Results
 
-The lab verified both upload paths, LRS in East US 2, and the live lifecycle policy in Azure Resource Manager. A 33-byte test blob was manually moved from Hot to Cool and then Cold. The automated thresholds were verified in the policy. Azure confirmed the lab resource group was deleted after testing.
+### Lifecycle policy and storage redundancy
 
-- [Lifecycle dashboard](screenshots/lifecycle-dashboard.png) and [LRS in the Azure portal](screenshots/local-redundancy-lrs.png)
-- [Direct browser upload with user delegation SAS](screenshots/blob-upload-and-status.png) and [API proxy upload with Microsoft Entra ID RBAC](screenshots/api-proxy-upload.png)
-- [Hot before the change](screenshots/blob-tier-before-hot.png), [Cool after the first change](screenshots/blob-tier-after-cool.png), and [Cold after the second change](screenshots/blob-tier-after-cold.png)
+The dashboard read the enabled `auto-tier-block-blobs` rule from Azure Resource Manager. The rule applies to block blobs across all containers. Each threshold counts from the blob’s last modification.
+
+| Time since last modification | Policy action |
+| --- | --- |
+| More than 30 days | Move to Cool |
+| More than 90 days | Move to Cold |
+| More than 181 days | Move to Archive |
+
+![Dashboard showing the enabled lifecycle rule and its three thresholds before the first upload](screenshots/lifecycle-dashboard.png)
+
+In **Azure portal → Storage account → Redundancy**, I confirmed that the account used locally redundant storage (LRS) in East US 2.
+
+![Azure showing locally redundant storage and an available primary location in East US 2](screenshots/local-redundancy-lrs.png)
+
+### Two upload paths
+
+**Direct browser upload.** The browser uploaded a JPG to `documents` using a user delegation SAS. The dashboard listed the new blob in Hot and projected its next move to Cool.
+
+![Successful SAS upload and the Hot tier shown in the blob list](screenshots/blob-upload-and-status.png)
+
+**API proxy upload.** I switched to the API proxy and uploaded a Word document to the same container. The server used Microsoft Entra ID and Azure RBAC for storage access.
+
+![API proxy confirming the Word document upload to documents](screenshots/api-proxy-upload.png)
+
+### Manual tier changes
+
+I tested tier changes on one 33-byte blob, `api-proxy-test-3a25d1fc.txt`. The lab verified the policy configuration above. It ended before the blobs reached the automatic transition thresholds.
+
+**Baseline.** In **Storage account → Containers → documents**, all five blobs showed **Hot (Inferred)**.
+
+![Five Hot blobs with the 33-byte test file selected](screenshots/blob-tier-before-hot.png)
+
+**Change tier.** I opened the selected blob’s **Change tier** dialog and chose **Cool**. Azure displayed a warning about possible additional charges.
+
+| Original tier | Selected tier |
+| --- | --- |
+| ![Change tier dialog showing Hot (Inferred)](screenshots/blob-tier-dialog-hot.png) | ![Cool selected with a notice about possible charges](screenshots/blob-tier-dialog-cool.png) |
+
+**First result.** Azure showed the test blob in Cool. The other four blobs remained in Hot.
+
+![Container listing with one Cool blob and four Hot blobs](screenshots/blob-tier-after-cool.png)
+
+**Second result.** I moved the same blob to Cold and verified the new tier in the container listing.
+
+![The same 33-byte test blob in Cold](screenshots/blob-tier-after-cold.png)
+
+**Cleanup.** Azure confirmed the lab resource group was deleted after testing.
 
 ## Production Hardening Checklist
 
