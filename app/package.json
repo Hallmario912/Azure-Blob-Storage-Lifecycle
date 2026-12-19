@@ -1,0 +1,20 @@
+{
+  "name": "azure-blob-storage-arch-app",
+  "version": "1.0.0",
+  "description": "Sample web app and API for Azure Blob Storage using Microsoft Entra ID, RBAC, and User Delegation SAS.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.5.0",
+    "@azure/storage-blob": "^12.26.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

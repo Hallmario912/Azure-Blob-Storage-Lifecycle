@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Azure Blob Storage — Live Lifecycle Dashboard</title>
+    <link rel="stylesheet" href="/styles.css?v=2" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Azure Blob Storage Lifecycle Dashboard</h1>
+        <p class="subtitle">
+          Hot &rarr; Cool &rarr; Cold &rarr; Archive &bull; Microsoft Entra ID &bull; RBAC &bull; User Delegation SAS
+        </p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="refreshAllBtn" class="btn btn-secondary">
+          Refresh Live Data
+        </button>
+        <div id="statusBadge" class="badge badge-muted">Checking config…</div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card meta-card">
+        <div class="meta-grid">
+          <div>
+            <span class="meta-label">Storage Account</span>
+            <strong id="metaAccount">—</strong>
+          </div>
+          <div>
+            <span class="meta-label">Resource Group</span>
+            <strong id="metaRg">—</strong>
+          </div>
+          <div>
+            <span class="meta-label">Endpoint</span>
+            <strong id="metaEndpoint">—</strong>
+          </div>
+          <div>
+            <span class="meta-label">Auth Mode</span>
+            <strong id="metaAuth">—</strong>
+          </div>
+        </div>
+        <div id="setupBanner" class="banner hidden"></div>
+      </section>
+
+      <section class="kpi-grid">
+        <article class="card kpi-card">
+          <span class="meta-label">Total Blobs</span>
+          <strong class="kpi-value" id="kpiTotalBlobs">—</strong>
+          <small class="kpi-sub" id="kpiEarlyRisk">Across all containers</small>
+        </article>
+        <article class="card kpi-card">
+          <span class="meta-label">Total Storage</span>
+          <strong class="kpi-value" id="kpiTotalSize">—</strong>
+          <small class="kpi-sub">eastus2 &bull; Standard LRS</small>
+        </article>
+        <article class="card kpi-card">
+          <span class="meta-label">Current Est. Cost / Mo</span>
+          <strong class="kpi-value" id="kpiCurrentCost">—</strong>
+          <small class="kpi-sub" id="kpiHotBaseline">All-Hot baseline: —</small>
+        </article>
+        <article class="card kpi-card">
+          <span class="meta-label">Projected Cost After Tiering</span>
+          <strong class="kpi-value" id="kpiProjectedCost">—</strong>
+          <small class="kpi-sub savings-text" id="kpiSavings">—</small>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Lifecycle Timeline &amp; Rules</h2>
+          <span id="policySourceBadge" class="badge badge-muted">Loading policy…</span>
+        </div>
+        <div id="policyWarning" class="banner hidden"></div>
+        <div id="timelineTrack" class="timeline-track"></div>
+        <div id="rulesList" class="rules-list"></div>
+        <details id="rawPolicyDetails" class="raw-details hidden">
+          <summary>View raw Azure ARM Management Policy JSON</summary>
+          <pre id="rawPolicyPre"></pre>
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Tier Distribution</h2>
+          <span class="muted-note">Storage rates: USD / GB-month (eastus2 LRS)</span>
+        </div>
+        <div id="tierBar" class="tier-bar" aria-label="Storage tier distribution"></div>
+        <div id="tierCards" class="tier-cards"></div>
+      </section>
+
+      <section class="card">
+        <h2>Containers</h2>
+        <div id="containerTabs" class="container-tabs"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Upload Blob</h2>
+          <span class="pill" id="activeContainerPill">documents</span>
+        </div>
+
+        <form id="uploadForm" class="upload-form">
+          <label class="file-input-wrap">
+            <span>Select a file</span>
+            <input type="file" id="fileInput" required />
+          </label>
+
+          <div class="upload-options">
+            <label class="radio-card">
+              <input type="radio" name="uploadMode" value="sas" checked />
+              <div>
+                <strong>Direct Browser &rarr; Blob (User Delegation SAS)</strong>
+                <small>Short-lived HTTPS SAS token scoped to this blob (recommended for large files)</small>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="uploadMode" value="api" />
+              <div>
+                <strong>API Proxy (Entra ID RBAC)</strong>
+                <small>Server uploads to Blob Storage using Entra ID / Managed Identity (max 25 MB)</small>
+              </div>
+            </label>
+          </div>
+
+          <button type="submit" id="uploadBtn" class="btn btn-primary">
+            Upload to Container
+          </button>
+        </form>
+
+        <div id="activityLog" class="status-msg hidden"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Blobs &amp; Lifecycle Status</h2>
+          <button type="button" id="refreshBtn" class="btn btn-secondary">
+            Refresh Container
+          </button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Size</th>
+                <th>Tier</th>
+                <th>Age</th>
+                <th>Next Transition</th>
+                <th>Retention / Penalty</th>
+                <th>Est. $/Mo</th>
+                <th class="actions-col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="blobTableBody">
+              <tr>
+                <td colspan="8" class="empty">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

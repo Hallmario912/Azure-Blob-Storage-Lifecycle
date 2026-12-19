@@ -1,0 +1,39 @@
+# Copy this file to terraform.tfvars and adjust as needed.
+
+project_name = "blobarch"
+environment  = "dev"
+location     = "eastus2"
+
+# Cheapest option for dev/test. Upgrade to ZRS, GRS, or GZRS for production HA/DR.
+replication_type    = "LRS"
+default_access_tier = "Hot"
+
+container_names = ["documents", "images", "videos"]
+
+# Automatically tier aging blobs: Hot -> Cool (30d) -> Cold (90d) -> Archive (181d)
+enable_lifecycle_policy = true
+cool_after_days         = 30
+cold_after_days         = 90
+archive_after_days      = 181
+
+# Keep versioning off for lowest dev cost
+enable_versioning          = false
+soft_delete_retention_days = 7
+
+# Origins permitted for direct browser uploads/downloads via User Delegation SAS
+allowed_cors_origins = ["http://localhost:3000"]
+
+# Optional: restrict Storage firewall to your public IP(s), e.g. ["203.0.113.10/32"]
+allowed_ip_ranges = []
+
+# Grants the Terraform caller Storage Blob Data Owner (container management + local User Delegation SAS)
+assign_deployer_rbac = true
+
+# Optional: Entra ID object ID of a Managed Identity / App Service in production
+app_principal_object_id = ""
+
+# Tags applied specifically to the resource group (merged with default tags)
+resource_group_tags = {
+  purpose   = "temp environment"
+  temporary = "true"
+}
